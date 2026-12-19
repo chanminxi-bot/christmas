@@ -103,9 +103,10 @@ body{font-family:'Myeongwon',Pretendard,-apple-system,"Apple SD Gothic Neo","Not
  letter-spacing:-.005em;min-height:100px}
 .ntext em{font-style:normal;color:var(--red2);font-weight:700}
 .ntext .dim{color:#79736a}
-.nfoot{display:flex;justify-content:flex-end;align-items:center;margin-top:9px;height:18px;
+.nfoot{display:flex;justify-content:flex-end;align-items:center;margin-top:9px;min-height:22px;
  position:relative;z-index:1}
-.nhint{font-size:10px;font-weight:700;color:var(--red2);letter-spacing:.24em;opacity:0;transition:.4s}
+.nhint{font-size:13px;font-weight:400;color:var(--red2);letter-spacing:.1em;
+ padding-left:.1em;line-height:1.6;white-space:nowrap;opacity:0;transition:.4s}
 .nhint.on{opacity:1;animation:bl 1.9s steps(2,end) infinite}
 @keyframes bl{0%,100%{opacity:.3}50%{opacity:1}}
 .tap{position:absolute;inset:0;z-index:3}
@@ -667,7 +668,7 @@ SCENES.letter=function(el){
     pw.style.transform="translate(-50%,-50%) translateY("+ty+"px) rotate("+(rot||0)+
       "deg) scale("+sc+")";
   }
-  pw.style.transition="none"; set(-qh+er.height*0.10,S,0); pw.getBoundingClientRect();
+  pw.style.transition="none"; set(-qh+er.height*0.05,S,0); pw.getBoundingClientRect();
 
   function at(ms,fn){ T.push(setTimeout(fn,ms)); }
 
