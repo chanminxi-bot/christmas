@@ -116,7 +116,7 @@ body{font-family:'Myeongwon',Pretendard,-apple-system,"Apple SD Gothic Neo","Not
 .nfoot{display:flex;justify-content:flex-end;align-items:center;margin-top:9px;min-height:22px;
  position:relative;z-index:1}
 .nfoot{position:absolute;right:15px;bottom:5px;height:22px;z-index:6;pointer-events:none}
-.btn.top{margin:0 0 20px}
+#bok{position:relative;z-index:30}
 .nhint{font-size:22px;font-weight:400;color:var(--red2);letter-spacing:.1em;
  padding-left:.1em;line-height:1.6;white-space:nowrap;opacity:0;transition:.4s}
 .nhint.on{opacity:1}
@@ -1033,15 +1033,9 @@ SCENES.entry=function(el){
   var gb=inner.querySelectorAll(".gsel button");
   function pick(g){ G.gender=g; for(var i=0;i<gb.length;i++) gb[i].classList.toggle("on",gb[i].dataset.g===g); upd(); }
   for(var i=0;i<gb.length;i++) gb[i].onclick=(function(b){return function(){pick(b.dataset.g);};})(gb[i]);
-  var wrap=bok.previousElementSibling;
   function upd(){
     G.sur=isur.value.trim(); G.given=igiv.value.trim();
     bok.disabled = G.given.length===0;
-    if(!bok.disabled && bok.parentNode!==wrap){
-      wrap.insertBefore(bok, wrap.firstChild); bok.classList.add("top");
-    } else if(bok.disabled && bok.parentNode===wrap){
-      inner.appendChild(bok); bok.classList.remove("top");
-    }
   }
   isur.oninput=upd; igiv.oninput=upd;
   pick(G.gender||"f");
