@@ -115,10 +115,11 @@ body{font-family:'Myeongwon',Pretendard,-apple-system,"Apple SD Gothic Neo","Not
 .ntext .dim{color:#a39c90}
 .nfoot{display:flex;justify-content:flex-end;align-items:center;margin-top:9px;min-height:22px;
  position:relative;z-index:1}
-.nfoot{position:absolute;right:16px;bottom:10px;height:18px;z-index:6;pointer-events:none}
-.nhint{font-size:17px;font-weight:400;color:var(--red2);letter-spacing:.1em;
+.nfoot{position:absolute;right:15px;bottom:5px;height:22px;z-index:6;pointer-events:none}
+.btn.top{margin:0 0 20px}
+.nhint{font-size:22px;font-weight:400;color:var(--red2);letter-spacing:.1em;
  padding-left:.1em;line-height:1.6;white-space:nowrap;opacity:0;transition:.4s}
-.nhint.on{opacity:1;animation:bl 1.9s steps(2,end) infinite}
+.nhint.on{opacity:1}
 @keyframes bl{0%,100%{opacity:.3}50%{opacity:1}}
 .tap{position:absolute;inset:0;z-index:3}
 .nname{align-self:flex-start;display:none;position:relative;z-index:3;
@@ -494,6 +495,7 @@ function narrate(el,opt){
     '</div></div>';
   el.appendChild(inner);
   var tap=document.createElement("div"); tap.className="tap"; el.appendChild(tap);
+  hapOverlay(tap);
 
   var tx=inner.querySelector("#ntx"), ht=inner.querySelector("#nht");
   var i=0, typing=false, timer=null;
@@ -1031,9 +1033,15 @@ SCENES.entry=function(el){
   var gb=inner.querySelectorAll(".gsel button");
   function pick(g){ G.gender=g; for(var i=0;i<gb.length;i++) gb[i].classList.toggle("on",gb[i].dataset.g===g); upd(); }
   for(var i=0;i<gb.length;i++) gb[i].onclick=(function(b){return function(){pick(b.dataset.g);};})(gb[i]);
+  var wrap=bok.previousElementSibling;
   function upd(){
     G.sur=isur.value.trim(); G.given=igiv.value.trim();
     bok.disabled = G.given.length===0;
+    if(!bok.disabled && bok.parentNode!==wrap){
+      wrap.insertBefore(bok, wrap.firstChild); bok.classList.add("top");
+    } else if(bok.disabled && bok.parentNode===wrap){
+      inner.appendChild(bok); bok.classList.remove("top");
+    }
   }
   isur.oninput=upd; igiv.oninput=upd;
   pick(G.gender||"f");
@@ -1051,7 +1059,7 @@ SCENES.intro=function(el){
     "나는 그 후 한 달 뒤에 입양됐다. 양부모는 해솔원과 나 사이의 인연을 완전히 정리하길 바랐다. "+
       "번호가 바뀌었고 그걸로 끝이었다.",
     "십 년이 지났다. 스물넷이 되었고, 지금은 타로를 보며 지낸다. "+
-      "<span class='dim'>점을 보러 오는 사람은 대개 답을 정해 두고 온다. 카드는 거기에 도장을 찍어 줄 뿐이다.</span>",
+      "<span class='dim'>점을 보러 오는 사람은 대개 답을 정해 놓고 온다. 나는 그 답을 카드 뒤에 숨겨서 돌려주면 그만이다.</span>",
     "우편함에 봉투가 하나 꽂혀 있다. 보낸 곳은 <em>해솔원</em>.",
     "해솔원은, 없어진 지 오래다."
   ];
@@ -1432,9 +1440,9 @@ SCENES.objection=function(el){
   play(el,{ bg:bgSeance, onEnd:function(){ go("coffee"); }, script:[
     {who:"taeyoung", t:"원장님. 이건 성경에도 하지 말라고 적혀 있어요."},
     {who:"myeonghun", t:"신학 하나 배웠다고 그런 소리를 잘도 하는구나."},
-    {who:"taeyoung", t:"사울도 불러냈었지만, 그날로 죽었어요."},
+    {who:"taeyoung", t:"사울도 불러냈어요. 그날로 죽었고요."},
     {who:"wonjin", t:"야. 그만해."},
-    {who:"taeyoung", t:"불러낸다고 오는 건 그 사람이 아니라니까? 십 년 전에도 그랬잖아요."},
+    {who:"taeyoung", t:"하필 오늘이어야 돼요? 날이 이렇게 많은데."},
     {who:"serim", t:"김태영."},
     "태영이의 입술이 파르르 떨렸다. 겨우 뱉어낸 건 한숨뿐. 신경질적으로 머리를 쓸어넘기더니 결국 의자에 앉았다."
   ]});
@@ -1523,8 +1531,7 @@ SCENES.knock=function(el){
     "궤 안에서 두드리는 소리가 난다. 똑, 똑, 똑. 세 번.",
     {who:"woobin", t:"세 번은 영매의 몸에 깃든 영혼이 제 이름을 대겠다는 뜻이에요."},
     ""+jo(BR("우빈"),"이","가")+" 또다시 아무에게도 필요하지 않은 설명을 했다.",
-    "두드림이 이어진다. 또박또박하다. "+jo(BR("우빈"),"이","가")+" 나무판을 손가락으로 짚어 가며 센다. "+
-      "<em>자음 9번, 모음 10번.</em>"
+    "두드림이 이어진다. 또박또박하다. "+jo(BR("우빈"),"이","가")+" 나무판을 손가락으로 짚어 가며 센다."
   ]});
 };
 
