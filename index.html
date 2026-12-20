@@ -115,7 +115,8 @@ body{font-family:'Myeongwon',Pretendard,-apple-system,"Apple SD Gothic Neo","Not
 .ntext .dim{color:#a39c90}
 .nfoot{display:flex;justify-content:flex-end;align-items:center;margin-top:9px;min-height:22px;
  position:relative;z-index:1}
-.nhint{font-size:13px;font-weight:400;color:var(--red2);letter-spacing:.1em;
+.nfoot{position:absolute;right:16px;bottom:10px;height:18px;z-index:6;pointer-events:none}
+.nhint{font-size:17px;font-weight:400;color:var(--red2);letter-spacing:.1em;
  padding-left:.1em;line-height:1.6;white-space:nowrap;opacity:0;transition:.4s}
 .nhint.on{opacity:1;animation:bl 1.9s steps(2,end) infinite}
 @keyframes bl{0%,100%{opacity:.3}50%{opacity:1}}
@@ -411,6 +412,7 @@ function sfxPaper(ms){
   n.connect(f); f.connect(g); g.connect(a.destination); n.start(t);
 }
 var _hap=null, _hapOv=null;
+function hapOn(v){ if(_hapOv) _hapOv.style.display = v ? "block" : "none"; }
 function hapOverlay(host){
   if(!host) return;
   if(!/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
@@ -504,7 +506,7 @@ function narrate(el,opt){
     var n=0;
     clearInterval(timer);
     timer=setInterval(function(){
-      n++; if(n%2===0) sfxTick();
+      n++;
       if(n>=plain.length){ clearInterval(timer); tx.innerHTML=full; typing=false; ht.classList.add("on"); return; }
       tx.innerHTML=partial(full,n);
     }, opt.speed||26);
@@ -805,7 +807,7 @@ function play(el,opt){
     var plain=tmp.textContent, n=0;
     clearInterval(timer);
     timer=setInterval(function(){
-      n++; if(n%2===0) sfxTick();
+      n++;
       if(n>=plain.length){ clearInterval(timer); tx.innerHTML=html; typing=false; ht.classList.add("on"); return; }
       tx.innerHTML=partial(html,n);
     }, opt.speed||26);
@@ -833,14 +835,14 @@ function play(el,opt){
     lastWho=id;
   }
   function choices(list){
-    waiting=true; ht.classList.remove("on"); sl.classList.add("on");
+    waiting=true; hapOn(false); ht.classList.remove("on"); sl.classList.add("on");
     sl.innerHTML="";
     list.forEach(function(c){
       var b=document.createElement("button"); b.className="csel";
       b.innerHTML='<span>'+c.t+'</span>';
       b.onclick=function(ev){
         ev.stopPropagation();
-        sl.classList.remove("on"); sl.innerHTML=""; waiting=false;
+        sl.classList.remove("on"); sl.innerHTML=""; waiting=false; hapOn(true);
         if(c.set) for(var k in c.set) G.flag[k]=c.set[k];
         q=(c.then||[]).concat(q);
         step();
@@ -860,7 +862,6 @@ function play(el,opt){
   hapOverlay(el);
   el.addEventListener("click",function(){
     if(waiting) return;
-    sfxClack();
     if(typing){ clearInterval(timer); tx.innerHTML=cur; typing=false; ht.classList.add("on"); return; }
     step();
   });
