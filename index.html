@@ -671,6 +671,7 @@ function go(name,arg){
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
       if(old.parentNode) old.parentNode.removeChild(old); }); }); }
   stopRafs();
+  if(typeof soundStopAll==='function'){ try{ soundStopAll(); }catch(e){} }
   cur=name; G.scene=name; save();
   var el=document.createElement("div"); el.className="scr"; app.appendChild(el);
   curEl=el;
@@ -949,8 +950,15 @@ function vcorners(){
 }
 
 /* ===== 두드림 재생 ===== */
-var _kt=[];
-function knockStop(){ _kt.forEach(clearTimeout); _kt=[]; }
+var _kt=[], _kdelay=null;
+function knockStop(){ _kt.forEach(clearTimeout); _kt=[];
+  if(_kdelay){ clearTimeout(_kdelay); _kdelay=null; } }
+/* 장면이 바뀌면 울리던 소리를 전부 끈다 */
+function soundStopAll(){
+  try{ knockStop(); }catch(e){}
+  try{ knockLoopStop(); }catch(e){}
+  if(window._kburst){ clearInterval(window._kburst); window._kburst=null; }
+}
 function knockRun(pat,gap,soft){
   knockStop(); var d=0;
   pat.forEach(function(n){
@@ -1868,7 +1876,7 @@ SCENES.knock=function(el){
 
 SCENES.drift=function(el){
   play(el,{ bg:bgDark, onEnd:function(){ go("openit"); }, script:[
-    {fn:function(){ knockRand(9,[380,560],true); setTimeout(function(){knockLoopStart(true);},3600); }},
+    {fn:function(){ knockRand(9,[380,560],true); _kdelay=setTimeout(function(){ _kdelay=null; knockLoopStart(true); },3600); }},
     "곧이어 다음 두드림이 온다. 아까보다 약하다. 간격도 들쭉날쭉하고.",
     "소리도 아까 같지 않다. 나무를 또박또박 때리던 소리가 아니라 뭔가 둔하게 쿵, 하고 울린다.",
     {who:"woobin", t:"……이건 못 세겠는데?"},
@@ -1999,13 +2007,13 @@ SCENES.knockGame=function(el){
     flashes=0; cnt.textContent="";
     var n=SEQ[idx].n, i=0;
     var gap = SEQ[idx].k==="j" ? 420 : 400;
-    var t=setInterval(function(){
+    var t=window._kburst=setInterval(function(){
       i++;
       dot.classList.remove("hit"); void dot.offsetWidth; dot.classList.add("hit");
       box.classList.remove("hit"); void box.offsetWidth; box.classList.add("hit");
       sfxKnock(false); buzz(16);
       if(i>=n){
-        clearInterval(t);
+        clearInterval(t); window._kburst=null;
         setTimeout(function(){
           playing=false; pad.classList.remove("dim");
           bBack.style.display=""; bRe.style.display="none";
