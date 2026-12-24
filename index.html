@@ -398,19 +398,32 @@ function bgmPrep(){
 }
 function bgmKick(k){
   var src=_bgurl[k] || ('data:audio/mpeg;base64,'+BGMRAW[k]);
-  var next=document.createElement('audio');
-  next.src=src; next.loop=true; next.volume=0; next.preload='auto';
-  var pr=next.play(); if(pr&&pr.catch) pr.catch(function(){});
-  var old=_bgel; _bgel=next;
-  var oldV=old?old.volume:0, i=0, N=24, tgt=_bgvol;
+  var old=_bgel; _bgel=null;
   clearInterval(_bgT);
+  /* 겹치지 않게. 먼저 끄고, 다 꺼진 다음에 켠다 */
+  function up(){
+    if(_bgwant!==k) return;
+    var next=document.createElement('audio');
+    next.src=src; next.loop=true; next.volume=0; next.preload='auto';
+    var pr=next.play(); if(pr&&pr.catch) pr.catch(function(){});
+    _bgel=next;
+    var i=0, N=16, tgt=_bgvol;
+    clearInterval(_bgT);
+    _bgT=setInterval(function(){
+      i++;
+      try{ next.volume=Math.max(0,Math.min(1,tgt*(i/N))); }catch(e){}
+      if(i>=N){ clearInterval(_bgT); _bgT=null; }
+    },45);
+  }
+  if(!old || old.paused){ up(); return; }
+  var v=old.volume, i=0, N=13;
   _bgT=setInterval(function(){
-    i++; var r=i/N;
-    try{ next.volume=Math.max(0,Math.min(1,tgt*r)); }catch(e){}
-    if(old){ try{ old.volume=Math.max(0,oldV*(1-r)); }catch(e){} }
+    i++;
+    try{ old.volume=Math.max(0,v*(1-i/N)); }catch(e){}
     if(i>=N){ clearInterval(_bgT); _bgT=null;
-      if(old){ try{ old.pause(); old.removeAttribute('src'); old.load(); }catch(e){} } }
-  },50);
+      try{ old.pause(); old.removeAttribute('src'); old.load(); }catch(e){}
+      up(); }
+  },45);
 }
 function bgmPlay(k,vol){
   if(!BGMRAW[k]) return;
@@ -1686,6 +1699,7 @@ SCENES.party=function(el){
     "그러고는 복도 쪽으로 걸어간다.",
     {fn:function(){ try{ bgmStop(); }catch(e){} }},
     "<em>웃음소리가 멎었다.</em>",
+    {fn:function(){ try{ bgmPlay('bgm3',0.30); }catch(e){} }},
     ""+jo(BR("우빈"),"이","가")+" 제일 먼저 삼각대랑 가방을 챙긴다. 여기서 신이 난 사람은 하나뿐이다.",
     ""+jo(BR("세림"),"이","가")+" 일어서고, 나머지가 하나씩 따라 일어선다. 태영이는 제일 늦게 일어났다."
   ]});
@@ -1697,9 +1711,7 @@ SCENES.corridor=function(el){
   play(el,{ bg:bgHall, onEnd:function(){ go("rite"); }, script:[
     "다들 원장님을 따라 복도를 걸어간다. 아무도 입을 열지 않는다.",
     "복도 끝에서 멈췄다. 문고리를 잡는 손엔 주저함이 없다.",
-    {fn:function(){ try{ bgmStop(); }catch(e){} }},
-    {who:"myeonghun", t:"오늘 너희를 부른 이유다."},
-    {fn:function(){ try{ bgmCut('bgm3',0.30); }catch(e){} }}
+    {who:"myeonghun", t:"오늘 너희를 부른 이유다."}
   ]});
 };
 
