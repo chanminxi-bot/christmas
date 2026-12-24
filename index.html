@@ -396,14 +396,14 @@ function bgmPrep(){
       .catch(function(){ setTimeout(nx,120); });
   })();
 }
-var _bgall=[];
-function _bgKill(except){
+var _bgall=[], _bgWatch=null;
+function _bgKill(){
+  if(_bgWatch){ clearInterval(_bgWatch); _bgWatch=null; }
   for(var i=_bgall.length-1;i>=0;i--){
-    var a=_bgall[i];
-    if(a===except) continue;
-    try{ a.pause(); a.volume=0; a.removeAttribute('src'); a.load(); }catch(e){}
-    _bgall.splice(i,1);
+    try{ _bgall[i].pause(); _bgall[i].volume=0;
+         _bgall[i].removeAttribute('src'); _bgall[i].load(); }catch(e){}
   }
+  _bgall=[];
 }
 function bgmKick(k,hard){
   var src=_bgurl[k] || ('data:audio/mpeg;base64,'+BGMRAW[k]);
@@ -411,27 +411,44 @@ function bgmKick(k,hard){
   clearInterval(_bgT); _bgT=null;
   function up(){
     if(_bgwant!==k) return;
-    _bgKill(null);
-    var next=document.createElement('audio');
-    next.src=src; next.loop=true; next.volume=0; next.preload='auto';
-    _bgall.push(next);
-    var pr=next.play(); if(pr&&pr.catch) pr.catch(function(){});
-    _bgel=next;
-    var i=0, N=16, tgt=_bgvol;
+    _bgKill();
+    function mk(){ var a=document.createElement('audio');
+      a.src=src; a.preload='auto'; a.volume=0; _bgall.push(a); return a; }
+    var A=mk(), B=mk(), cur=A, nxt=B, tgt=_bgvol;
+    var pr=A.play(); if(pr&&pr.catch) pr.catch(function(){});
+    _bgel=A;
+    var i=0, N=16;
     clearInterval(_bgT);
     _bgT=setInterval(function(){
-      if(_bgel!==next){ clearInterval(_bgT); _bgT=null; return; }
+      if(_bgwant!==k){ clearInterval(_bgT); _bgT=null; return; }
       i++;
-      try{ next.volume=Math.max(0,Math.min(1,tgt*(i/N))); }catch(e){}
+      try{ cur.volume=Math.max(0,Math.min(1,tgt*(i/N))); }catch(e){}
       if(i>=N){ clearInterval(_bgT); _bgT=null; }
     },45);
+    /* 끝에 닿기 전에 다음 판을 미리 돌린다. loop 로 돌리면 이음매에서 끊긴다 */
+    if(_bgWatch) clearInterval(_bgWatch);
+    _bgWatch=setInterval(function(){
+      if(_bgwant!==k){ clearInterval(_bgWatch); _bgWatch=null; return; }
+      var d=cur.duration;
+      if(!d || !isFinite(d)) return;
+      if(d - cur.currentTime > 0.5) return;
+      var dying=cur, live=nxt;
+      try{ live.currentTime=0; live.volume=dying.volume;
+           var q=live.play(); if(q&&q.catch) q.catch(function(){}); }catch(e){ return; }
+      cur=live; nxt=dying; _bgel=cur;
+      var f=0;
+      var ft=setInterval(function(){ f++;
+        try{ dying.volume=Math.max(0,dying.volume*(1-f/8)); }catch(e){}
+        if(f>=8){ clearInterval(ft); try{ dying.pause(); dying.currentTime=0; }catch(e){} }
+      },45);
+    },150);
   }
-  if(hard || !old || old.paused){ _bgKill(null); up(); return; }
-  var v=old.volume, i=0, N=13;
+  if(hard || !old || old.paused){ _bgKill(); up(); return; }
+  var v=old.volume, n=0, M=13;
   _bgT=setInterval(function(){
-    i++;
-    try{ old.volume=Math.max(0,v*(1-i/N)); }catch(e){}
-    if(i>=N){ clearInterval(_bgT); _bgT=null; _bgKill(null); up(); }
+    n++;
+    try{ old.volume=Math.max(0,v*(1-n/M)); }catch(e){}
+    if(n>=M){ clearInterval(_bgT); _bgT=null; _bgKill(); up(); }
   },45);
 }
 function bgmPlay(k,vol,hard){
@@ -444,13 +461,14 @@ function bgmPlay(k,vol,hard){
 function bgmStop(hard){
   _bgwant=null; _bgkey=null;
   clearInterval(_bgT); _bgT=null;
+  if(_bgWatch){ clearInterval(_bgWatch); _bgWatch=null; }
   var old=_bgel; _bgel=null;
-  if(hard || !old){ _bgKill(null); return; }
+  if(hard || !old){ _bgKill(); return; }
   var v=old.volume, i=0, N=14;
   var t=setInterval(function(){ i++;
     if(_bgel){ clearInterval(t); return; }
     try{ old.volume=Math.max(0,v*(1-i/N)); }catch(e){}
-    if(i>=N){ clearInterval(t); _bgKill(null); }
+    if(i>=N){ clearInterval(t); _bgKill(); }
   },45);
 }
 window.addEventListener('message',function(e){
