@@ -396,52 +396,62 @@ function bgmPrep(){
       .catch(function(){ setTimeout(nx,120); });
   })();
 }
-function bgmKick(k){
+var _bgall=[];
+function _bgKill(except){
+  for(var i=_bgall.length-1;i>=0;i--){
+    var a=_bgall[i];
+    if(a===except) continue;
+    try{ a.pause(); a.volume=0; a.removeAttribute('src'); a.load(); }catch(e){}
+    _bgall.splice(i,1);
+  }
+}
+function bgmKick(k,hard){
   var src=_bgurl[k] || ('data:audio/mpeg;base64,'+BGMRAW[k]);
   var old=_bgel; _bgel=null;
-  clearInterval(_bgT);
-  /* 겹치지 않게. 먼저 끄고, 다 꺼진 다음에 켠다 */
+  clearInterval(_bgT); _bgT=null;
   function up(){
     if(_bgwant!==k) return;
+    _bgKill(null);
     var next=document.createElement('audio');
     next.src=src; next.loop=true; next.volume=0; next.preload='auto';
+    _bgall.push(next);
     var pr=next.play(); if(pr&&pr.catch) pr.catch(function(){});
     _bgel=next;
     var i=0, N=16, tgt=_bgvol;
     clearInterval(_bgT);
     _bgT=setInterval(function(){
+      if(_bgel!==next){ clearInterval(_bgT); _bgT=null; return; }
       i++;
       try{ next.volume=Math.max(0,Math.min(1,tgt*(i/N))); }catch(e){}
       if(i>=N){ clearInterval(_bgT); _bgT=null; }
     },45);
   }
-  if(!old || old.paused){ up(); return; }
+  if(hard || !old || old.paused){ _bgKill(null); up(); return; }
   var v=old.volume, i=0, N=13;
   _bgT=setInterval(function(){
     i++;
     try{ old.volume=Math.max(0,v*(1-i/N)); }catch(e){}
-    if(i>=N){ clearInterval(_bgT); _bgT=null;
-      try{ old.pause(); old.removeAttribute('src'); old.load(); }catch(e){}
-      up(); }
+    if(i>=N){ clearInterval(_bgT); _bgT=null; _bgKill(null); up(); }
   },45);
 }
-function bgmPlay(k,vol){
+function bgmPlay(k,vol,hard){
   if(!BGMRAW[k]) return;
   if(_bgkey===k && _bgel && !_bgel.paused) return;
   _bgkey=k; _bgwant=k; _bgvol=(vol==null?0.34:vol);
   bgmPrep();
-  bgmKick(k);
+  bgmKick(k,hard);
 }
-function bgmStop(){
+function bgmStop(hard){
   _bgwant=null; _bgkey=null;
   clearInterval(_bgT); _bgT=null;
   var old=_bgel; _bgel=null;
-  if(!old) return;
-  var v=old.volume, i=0, N=20;
+  if(hard || !old){ _bgKill(null); return; }
+  var v=old.volume, i=0, N=14;
   var t=setInterval(function(){ i++;
+    if(_bgel){ clearInterval(t); return; }
     try{ old.volume=Math.max(0,v*(1-i/N)); }catch(e){}
-    if(i>=N){ clearInterval(t); try{ old.pause(); old.removeAttribute('src'); old.load(); }catch(e){} }
-  },50);
+    if(i>=N){ clearInterval(t); _bgKill(null); }
+  },45);
 }
 window.addEventListener('message',function(e){
   var d=e&&e.data;
@@ -453,7 +463,7 @@ window.addEventListener('message',function(e){
     go("title"); return;
   }
   if(d&&typeof d==='object'&&d.bgm){
-    if(d.bgm==='off') bgmStop(); else bgmPlay(d.bgm, d.vol); }
+    if(d.bgm==='off') bgmStop(d.hard); else bgmPlay(d.bgm, d.vol, d.hard); }
 },false);
 
 /* 배경 그림을 미리 풀어 둔다. 장면이 바뀔 때 까맣게 비는 걸 막는다 */
@@ -669,7 +679,8 @@ function go(name,arg){
   /* 새 배경이 그려지기 전에 치우면 그 틈이 까맣다. 새 화면이 위에 덮인 뒤 치운다 */
   if(old){ old.style.pointerEvents="none";
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
-      if(old.parentNode) old.parentNode.removeChild(old); }); }); }
+      if(old.parentNode) old.parentNode.removeChild(old);
+      if(window.__bgDiv && !window.__bgDiv.isConnected){ window.__bgDiv=null; window.__bgFn=null; } }); }); }
   stopRafs();
   if(typeof soundStopAll==='function'){ try{ soundStopAll(); }catch(e){} }
   cur=name; G.scene=name; save();
@@ -814,7 +825,7 @@ function bgCable(cv){
     }
     cv._raf=requestAnimationFrame(draw);
   }
-  draw(0);
+  cv._draw=draw; draw(0);
 }
 
 /* ==================================================================
@@ -987,9 +998,19 @@ function swapBg(fn){
   setTimeout(function(){ if(old&&old.parentNode) old.parentNode.removeChild(old); },500);
 }
 function play(el,opt){
-  var bgDiv=document.createElement("div"); bgDiv.className="bg"; el.appendChild(bgDiv);
+  /* 같은 배경이면 캔버스를 새로 만들지 않고 그대로 물려쓴다.
+     장면마다 전체 화면 캔버스를 새로 만들면 폰에서 한 번씩 번쩍인다 */
+  var bgDiv, reuse=false;
+  if(opt.bg && window.__bgFn===opt.bg && window.__bgDiv && window.__bgDiv.querySelector("canvas")){
+    bgDiv=window.__bgDiv; el.appendChild(bgDiv); reuse=true;
+  } else {
+    bgDiv=document.createElement("div"); bgDiv.className="bg"; el.appendChild(bgDiv);
+    if(opt.bg){ var cv0=document.createElement("canvas"); bgDiv.appendChild(cv0); opt.bg(cv0); }
+  }
+  window.__bgFn=opt.bg||null; window.__bgDiv=opt.bg?bgDiv:null;
   CURBG=bgDiv;
-  if(opt.bg){ var cv=document.createElement("canvas"); bgDiv.appendChild(cv); opt.bg(cv); }
+  if(reuse){ var cvr=bgDiv.querySelector("canvas");
+    if(cvr && cvr._draw){ rafs.push(cvr._raf=requestAnimationFrame(cvr._draw)); } }
   el.appendChild(Object.assign(document.createElement("div"),{className:"vig"}));
 
   var port=document.createElement("div"); port.className="port";
@@ -1137,7 +1158,7 @@ function bgPic(key,opt){
       }
       cv._raf=requestAnimationFrame(draw);
     }
-    draw(0);
+    cv._draw=draw; draw(0);
   };
 }
 var bgMansion = bgPic("mansion",{snow:1,mote:false,anchor:0.06});
@@ -1162,7 +1183,7 @@ function bgDark(cv){
       x.beginPath(); x.arc(xx,yy,m.r*u*.8,0,6.3); x.fill(); }
     cv._raf=requestAnimationFrame(draw);
   }
-  draw(0);
+  cv._draw=draw; draw(0);
 }
 function bgBody(cv){
   fitCanvas(cv); var x=cv.getContext("2d");
@@ -1197,7 +1218,7 @@ function bgBody(cv){
     }
     cv._raf=requestAnimationFrame(draw);
   }
-  draw(0);
+  cv._draw=draw; draw(0);
 }
 var bgLiving  = bgPic("livingroom",{mote:false,fire:1,fx:.52,fy:.40});
 var bgKitchen = bgPic("kitchen",{mote:false,fire:1,fx:.47,fy:.44,seed:5});
@@ -1705,7 +1726,7 @@ SCENES.party=function(el){
     {who:"woobin", t:"에이, 이거 제가 직구한 건데."},
     {who:"myeonghun", t:"그런 걸로는 안 온다."},
     "그러고는 복도 쪽으로 걸어간다.",
-    {fn:function(){ try{ bgmStop(); }catch(e){} }},
+    {fn:function(){ try{ bgmStop(1); }catch(e){} }},
     "<em>웃음소리가 멎었다.</em>",
     {fn:function(){ try{ bgmPlay('bgm3',0.30); }catch(e){} }},
     ""+jo(BR("우빈"),"이","가")+" 제일 먼저 삼각대랑 가방을 챙긴다. 여기서 신이 난 사람은 하나뿐이다.",
